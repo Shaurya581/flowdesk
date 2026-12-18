@@ -9,11 +9,11 @@ import {
   ListChecks,
   Plus,
 } from "lucide-react";
+import { LocalDate } from "@/components/local-date";
 import { RequestTable } from "@/components/request-table";
 import { State } from "@/components/state";
 import type { RequestRecord } from "@/lib/domain";
 import {
-  dateLabel,
   views,
   waitingLabel,
   type View,
@@ -159,9 +159,13 @@ export async function Overview({ user }: { user: User }) {
                   <Link href={`/workspace/${row.id}?from=overview`}>
                     <strong>{row.title}</strong>
                     <small>
-                      {reviewer
-                        ? `${row.creator_name} · ${waitingLabel(row.submitted_at)}`
-                        : `Updated ${dateLabel(row.updated_at)}`}
+                      {reviewer ? (
+                        `${row.creator_name} · ${waitingLabel(row.submitted_at)}`
+                      ) : (
+                        <>
+                          Updated <LocalDate value={row.updated_at} />
+                        </>
+                      )}
                     </small>
                   </Link>
                 </li>

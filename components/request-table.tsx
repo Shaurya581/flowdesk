@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { dateLabel, shortId, waitingLabel, type View } from "@/lib/workspace";
+import { shortId, waitingLabel, type View } from "@/lib/workspace";
 import type { RequestRecord, Role } from "@/lib/domain";
+import { LocalDate } from "./local-date";
 import { PriorityLabel, StatusBadge } from "./status";
 export function RequestTable({
   rows,
@@ -58,12 +59,16 @@ export function RequestTable({
                   </td>
                 )}
                 <td className="c-date">
-                  {dateLabel(reviewer ? row.submitted_at : row.created_at)}
+                  <LocalDate
+                    value={reviewer ? row.submitted_at : row.created_at}
+                  />
                 </td>
                 <td className="c-updated">
-                  {queue
-                    ? waitingLabel(row.submitted_at)
-                    : dateLabel(row.updated_at)}
+                  {queue ? (
+                    waitingLabel(row.submitted_at)
+                  ) : (
+                    <LocalDate value={row.updated_at} />
+                  )}
                 </td>
                 <td className="c-action">
                   <Link

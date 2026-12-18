@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ArrowLeft, Check, Pencil } from "lucide-react";
 import {
-  dateLabel,
   permittedViews,
   shortId,
   views,
@@ -14,6 +13,7 @@ import {
 import type { RequestRecord } from "@/lib/domain";
 import { Editor } from "@/components/editor";
 import { Decisions } from "@/components/decisions";
+import { LocalDate } from "@/components/local-date";
 import { PriorityLabel, StatusBadge, statusIcons } from "@/components/status";
 type Props = {
   params: Promise<{ id: string }>;
@@ -25,20 +25,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 function Progress({ row }: { row: RequestRecord }) {
   const ended = ["Approved", "Rejected", "Cancelled"].includes(row.status);
   const steps = [
-    { label: "Created", note: dateLabel(row.created_at), done: true },
+    {
+      label: "Created",
+      note: <LocalDate value={row.created_at} />,
+      done: true,
+    },
     ...(row.submitted_at || !ended
       ? [
           {
             label: "Submitted",
-            note: row.submitted_at
-              ? dateLabel(row.submitted_at)
-              : "Not submitted yet",
+            note: row.submitted_at ? (
+              <LocalDate value={row.submitted_at} />
+            ) : (
+              "Not submitted yet"
+            ),
             done: Boolean(row.submitted_at),
           },
         ]
       : []),
     ended
-      ? { label: row.status, note: dateLabel(row.updated_at), done: true }
+      ? {
+          label: row.status,
+          note: <LocalDate value={row.updated_at} />,
+          done: true,
+        }
       : {
           label: "Decision",
           note:
@@ -143,7 +153,7 @@ export default async function Detail({ params, searchParams }: Props) {
                 <div>
                   <h2>
                     {review.data.decision} on{" "}
-                    {dateLabel(review.data.created_at)}
+                    <LocalDate value={review.data.created_at} />
                   </h2>
                   <p className="description">
                     {review.data.comment || "No comment was added."}
@@ -187,7 +197,9 @@ export default async function Detail({ params, searchParams }: Props) {
               </div>
               <div>
                 <dt>Last updated</dt>
-                <dd>{dateLabel(row.updated_at)}</dd>
+                <dd>
+                  <LocalDate value={row.updated_at} />
+                </dd>
               </div>
             </dl>
           </section>

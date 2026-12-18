@@ -30,16 +30,6 @@ export function permittedViews(role: Role): View[] {
         "Cancelled",
       ];
 }
-export function dateLabel(value: string | null) {
-  return value
-    ? new Intl.DateTimeFormat("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        timeZone: "UTC",
-      }).format(new Date(value))
-    : "—";
-}
 export function waitingLabel(since: string | null) {
   if (!since) return "";
   const days = Math.floor((Date.now() - Date.parse(since)) / 86400000);
