@@ -151,6 +151,21 @@ Bug 1 was retested on the live site: all 40 page loads in the India time zone en
 
 Neither fix touches the database, sign-in, API or security rules.
 
+## Speed
+
+The demo recording showed that the live site was slow. The server code ran in Washington DC while the database is in Singapore, so every database call made a long round trip. [vercel.json](../vercel.json) now runs the server code in Singapore too.
+
+Typical times on the live site, measured from one computer in India as a signed-in Creator just before and after the change:
+
+| Action                             | Before | After |
+| ---------------------------------- | ------ | ----- |
+| Sign in, until the dashboard shows | 6.2 s  | 1.2 s |
+| Open the request list              | 3.2 s  | 0.8 s |
+| Open one request                   | 3.3 s  | 0.6 s |
+| Fetch requests from the API        | 3.6 s  | 0.5 s |
+
+Each figure is the median of three sign-ins or nine page opens or API calls. Saving, submitting and deciding weren't timed again, because that would add more test data. After the change, all 11 signed-out checks passed again and no browser or server errors appeared.
+
 ## Build and automated tests
 
 Run on the same code that is now live.
@@ -210,7 +225,7 @@ All 11 are from the live site, taken during this test. Names and initials are co
 
 ## Test data left on the live site
 
-Testing created four requests under Creator A, each marked "(Test request, safe to ignore.)", and two review records:
+Testing and the demo recording created six requests under Creator A, each marked "(Test request, safe to ignore.)", and four review records:
 
 | Request                                            | Status    |
 | -------------------------------------------------- | --------- |
@@ -218,5 +233,7 @@ Testing created four requests under Creator A, each marked "(Test request, safe 
 | Annual design software licences                    | Rejected  |
 | Meeting room display repair                        | Cancelled |
 | Ergonomic chairs for the support team              | Cancelled |
+| Standing desks for the design team (demo)          | Approved  |
+| Second monitor for the finance desk (demo)         | Rejected  |
 
 The app has no delete feature by design, so they are still there. A project administrator can remove them in Supabase.
