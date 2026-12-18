@@ -1,0 +1,379 @@
+# FLOWDESK
+### Product Requirements & Technical Specification
+
+**Version:** 1.1  
+**Project:** Prewise Digital – Full Stack Engineer Assignment  
+**Development Environment:** Antigravity IDE + Astra  
+**Architecture:** Next.js Full Stack Application
+
+## 1. Product Vision
+
+FlowDesk is a modern organizational request management platform that allows employees to create, submit, review, approve, reject and track requests through a controlled workflow.
+
+The application provides two roles:
+
+- Creator: Creates and submits requests.
+- Reviewer: Reviews and approves or rejects requests.
+
+An additional LLM-powered extraction feature converts natural-language descriptions into structured request information.
+
+The product should feel like a real, professionally designed SaaS application.
+
+## 2. Technology Stack
+
+### Frontend
+- Next.js App Router
+- TypeScript
+- Tailwind CSS
+- Lucide React
+- React Hook Form (where useful)
+
+### Backend
+- Next.js Route Handlers
+- TypeScript
+- Zod validation
+- Centralized business logic
+- Centralized workflow validation
+
+### Database and Authentication
+- Supabase
+- PostgreSQL
+- Supabase Auth
+- Row Level Security
+
+### LLM
+- Server-side LLM integration
+- Structured JSON extraction
+- Zod output validation
+- Provider abstraction so the LLM can be configured without changing business logic
+
+### Deployment
+- GitHub public repository
+- Vercel deployment
+- Supabase hosted database
+
+## 3. User Roles
+
+### Creator
+- Register and log in.
+- Create requests.
+- Save drafts.
+- Edit drafts.
+- Submit requests.
+- View their own requests.
+- Track request status.
+- Cancel requests before approval.
+
+### Reviewer
+- Log in.
+- View submitted requests.
+- Review request details.
+- Approve requests.
+- Reject requests.
+- Add optional review comments.
+- View review history.
+
+Roles must be verified using authenticated server-side user identity and database records.
+
+## 4. Request Data Model
+
+Every request must contain:
+
+- id: UUID
+- title: String
+- description: String
+- category: String
+- priority: Low / Medium / High
+- status: Draft / Submitted / Approved / Rejected / Cancelled
+- created_by: UUID
+- created_at: Timestamp
+- updated_at: Timestamp
+
+Review records must contain:
+
+- id
+- request_id
+- reviewer_id
+- decision
+- comment
+- created_at
+
+## 5. Request Workflow
+
+Allowed transitions:
+
+| From | To | Role |
+|---|---|---|
+| Draft | Submitted | Creator |
+| Draft | Cancelled | Creator |
+| Submitted | Approved | Reviewer |
+| Submitted | Rejected | Reviewer |
+| Submitted | Cancelled | Creator |
+
+Rules:
+- Approved, Rejected and Cancelled are terminal states.
+- Only Creators can submit requests.
+- Only Reviewers can approve or reject.
+- Only the request owner can cancel their request.
+- Approved requests cannot be cancelled.
+- All transition checks must run on the backend.
+- Concurrent transitions must not bypass workflow validation.
+
+Create a centralized function named `validateStatusTransition`.
+
+## 6. Request Creation and Validation
+
+Required fields:
+- Title: 3–120 characters.
+- Description: 10–2,000 characters.
+- Category: Valid predefined category.
+- Priority: Low, Medium or High.
+
+New requests must automatically receive Draft status.
+
+Use Zod schemas for all API inputs.
+
+## 7. LLM Structured Extraction
+
+Provide an optional AI-assisted request creation feature.
+
+Example input:
+
+"We need five new laptops for our development team because our existing systems are outdated."
+
+Expected output:
+
+{
+  "title": "Laptop Procurement for Development Team",
+  "description": "Request for five new laptops to replace outdated systems.",
+  "category": "IT Equipment",
+  "priority": "Medium"
+}
+
+Requirements:
+- Implement a server-side extraction endpoint.
+- Use a configurable LLM provider.
+- Validate extracted JSON using Zod.
+- Handle malformed responses and provider errors.
+- Allow users to edit extracted fields.
+- Require confirmation before saving.
+- Provide manual request creation as a fallback.
+- LLM must never perform workflow actions or authorize requests.
+
+## 8. Creator Dashboard
+
+Dashboard sections:
+
+- Overview
+- My Requests
+- Drafts
+- Pending Reviews
+- Approved
+- Rejected
+- Cancelled
+
+Summary cards:
+- Total Requests
+- Drafts
+- Pending
+- Approved
+- Rejected
+
+Request table:
+- Request ID
+- Title
+- Category
+- Priority
+- Status
+- Creation Date
+- Last Updated
+- Actions
+
+Provide a prominent Create Request action.
+
+## 9. Reviewer Dashboard
+
+Dashboard sections:
+
+- Overview
+- Pending Reviews
+- Approved
+- Rejected
+- Review History
+
+Summary cards:
+- Pending Reviews
+- Approved
+- Rejected
+- Total Reviewed
+
+Review table:
+- Request Title
+- Creator
+- Category
+- Priority
+- Submitted Date
+- Action
+
+Reviewer should be able to inspect request details before approving or rejecting.
+
+Show a confirmation dialog before final decisions.
+
+## 10. UI Design System
+
+### Design Direction
+Minimal Editorial SaaS.
+
+The UI should feel like a professionally designed enterprise product, not an AI-generated template.
+
+### Colours
+- Background: #F7F7F2
+- Surface: #FFFFFF
+- Primary: #242820
+- Secondary: #777B73
+- Accent: #365C48
+- Border: #E7E8E1
+- Success: Muted green
+- Warning: Muted amber
+- Error: Muted red
+
+### Typography
+- Inter or Geist.
+- Clear typographic hierarchy.
+- Strong page headings.
+- Readable labels and tables.
+
+### Layout
+- Compact left sidebar.
+- Minimal top navigation.
+- Spacious content area.
+- Clean summary cards.
+- Professional data tables.
+- Consistent spacing.
+- Subtle hover and transition effects.
+
+### Avoid
+- Purple gradients.
+- Neon colours.
+- Glassmorphism.
+- Excessive rounded cards.
+- Oversized headings.
+- Random illustrations.
+- Excessive animations.
+- Generic AI dashboard layouts.
+
+### Responsive
+Support desktop, tablet and mobile screens.
+
+## 11. API Routes
+
+- POST /api/requests
+- GET /api/requests
+- GET /api/requests/[id]
+- PATCH /api/requests/[id]
+- POST /api/requests/[id]/submit
+- POST /api/requests/[id]/approve
+- POST /api/requests/[id]/reject
+- POST /api/requests/[id]/cancel
+- POST /api/ai/extract
+
+All routes must implement:
+- Authentication.
+- Authorization.
+- Zod validation.
+- Workflow validation where applicable.
+- Structured error responses.
+- Appropriate HTTP status codes.
+
+## 12. Database Security
+
+- Enable RLS on relevant tables.
+- Creators can access their own requests.
+- Reviewers can access requests requiring review and permitted review history.
+- Prevent unauthorized role changes.
+- Never trust frontend-supplied user IDs or roles.
+- Keep service-role credentials server-side.
+- Protect all state-changing operations.
+- Ensure status transitions and review records are consistent.
+
+## 13. Error Handling
+
+Use a consistent error structure:
+
+{
+  "success": false,
+  "error": {
+    "code": "INVALID_TRANSITION",
+    "message": "Only submitted requests can be approved."
+  }
+}
+
+Handle:
+- Missing fields.
+- Invalid payloads.
+- Unauthorized actions.
+- Missing records.
+- Invalid status transitions.
+- Database errors.
+- LLM provider failures.
+
+## 14. Testing
+
+Verify:
+1. Creator authentication.
+2. Reviewer authentication.
+3. Draft creation.
+4. Draft editing.
+5. Request submission.
+6. Request approval.
+7. Request rejection.
+8. Draft cancellation.
+9. Submitted request cancellation.
+10. Unauthorized workflow actions.
+11. Invalid transitions.
+12. Cross-user data access restrictions.
+13. LLM structured extraction.
+14. LLM failure fallback.
+15. Data persistence after refresh.
+
+## 15. Documentation
+
+README.md must include:
+- Project overview.
+- Technology stack.
+- Architecture.
+- Installation instructions.
+- Environment variables.
+- Supabase configuration.
+- Database schema.
+- API documentation.
+- Local development instructions.
+- Deployment instructions.
+- Assumptions and design decisions.
+
+## 16. Final Deliverables
+
+- Public GitHub repository.
+- Complete source code.
+- README.md.
+- Supabase database.
+- Working deployed URL.
+- LLM extraction functionality.
+- Responsive dashboard.
+- Screen-recorded demo walkthrough.
+
+## 17. Definition of Done
+
+FlowDesk is ready for submission when:
+- Both roles can log in.
+- Creator workflows work.
+- Reviewer workflows work.
+- Backend enforces authorization.
+- Invalid transitions are blocked.
+- Database persists records.
+- LLM extraction produces validated structured output.
+- Dashboard displays accurate information.
+- Application is deployed and accessible.
+- README and demo recording are ready.
+
+**End of PRD.**
